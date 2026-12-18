@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hero chat</title>
+<meta name="claude:search" content="A chat app for talking to Hero, a trading mentor who teaches Wick Theory and Time Theory: liquidity sweeps, stop-hunts, session opens and killzones. You type questions or attach a chart screenshot and Hero answers with lessons, questions and homework. Clean white and black messenger look with a red accent and a candlestick logo. Works on phone and desktop, with history kept between visits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e6e6e6,#262626);--me:light-dark(#111,#f2f2f2);--meink:light-dark(#fff,#0e0e0e);--red:#e4002b;--soft:light-dark(#f4f4f4,#181818)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-top:6px solid var(--red);border-bottom:1px solid var(--line);flex:none}
+header svg{flex:none}
+h1{margin:0;font-size:24px;line-height:1.05;font-weight:800;font-stretch:112%}
+header p{margin:2px 0 0;font-size:13px;color:var(--grey)}
+.grow{flex:1}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;min-width:44px;border-radius:10px}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.ghost{font-size:13px;color:var(--grey);padding:0 10px}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;max-width:820px;width:100%;margin:0 auto}
+.m{max-width:88%;padding:10px 14px;border-radius:16px;overflow-wrap:anywhere}
+.u{align-self:flex-end;background:var(--me);color:var(--meink);border-bottom-right-radius:4px;white-space:pre-wrap}
+.h{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px;border-left:3px solid var(--red)}
+.h h3{font-size:17px;margin:12px 0 4px;font-weight:800}
+.h h3:first-child{margin-top:2px}
+.h p{margin:6px 0}.h ul,.h ol{margin:6px 0;padding-left:22px}.h li{margin:3px 0}
+.h code{background:var(--line);padding:1px 5px;border-radius:4px;font-size:14px}
+.h hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.h a{color:var(--red)}
+.src{font-size:13px;color:var(--grey);margin-top:8px}
+.src a{color:var(--grey);margin-right:10px}
+.thinking{color:var(--grey);font-style:italic}
+.thumb{display:block;max-width:220px;max-height:160px;border-radius:8px;margin-bottom:6px}
+#intro{text-align:left;padding:8px 0}
+#intro h2{font-size:34px;line-height:1.05;margin:4px 0 8px;font-weight:800;font-stretch:112%}
+#intro p{color:var(--grey);margin:0 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);padding:8px 12px;font-size:14px;text-align:left;border-radius:20px}
+.chips button:hover{border-color:var(--red)}
+form{flex:none;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+.bar{max-width:820px;margin:0 auto;display:flex;align-items:flex-end;gap:6px}
+textarea{flex:1;font:inherit;font-size:16px;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:22px;padding:10px 16px;resize:none;max-height:160px;min-height:44px}
+#send{background:var(--red);color:#fff;font-weight:700;padding:0 18px;border-radius:22px}
+#send:disabled{opacity:.4}
+.tool{color:var(--grey)}
+.tool[aria-pressed=true]{color:var(--red)}
+#att{max-width:820px;margin:0 auto 6px;font-size:13px;color:var(--grey);display:none;align-items:center;gap:8px}
+#att img{height:40px;border-radius:6px}
+#note{max-width:820px;margin:4px auto 0;font-size:13px;color:var(--grey);min-height:1em}
+#confirm{display:none;gap:6px;align-items:center;font-size:13px}
+#confirm.on{display:flex}
+#confirm .yes{color:var(--red);font-weight:700}
+@media(prefers-reduced-motion:no-preference){.m{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><line x1="9" y1="2" x2="9" y2="38" stroke="currentColor" stroke-width="2"/><rect x="4" y="10" width="10" height="9" fill="currentColor"/><line x1="25" y1="4" x2="25" y2="38" stroke="#e4002b" stroke-width="2"/><rect x="20" y="8" width="10" height="7" fill="#e4002b"/></svg>
+  <div class="grow"><h1>Hero</h1><p>Wick Theory · Time Theory mentor</p></div>
+  <div id="confirm"><span>Clear all history?</span><button class="ghost yes" id="yes" type="button">Clear</button><button class="ghost" id="no" type="button">Keep</button></div>
+  <button class="ghost" id="clear" type="button">New chat</button>
+</header>
+<main id="log" aria-live="polite">
+  <section id="intro">
+    <h2>Price respects time.</h2>
+    <p>Ask me anything about wicks, sweeps, session opens and killzones. Attach a chart screenshot and I'll read it with you.</p>
+    <div class="chips" id="chips"></div>
+  </section>
+</main>
+<form id="f">
+  <div id="att"><img id="attimg" alt="Attached chart"><span>Chart attached</span><button class="ghost" id="rm" type="button">Remove</button></div>
+  <div class="bar">
+    <input type="file" id="file" accept="image/*" hidden>
+    <button class="tool" id="pic" type="button" aria-label="Attach chart screenshot" title="Attach chart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg></button>
+    <button class="tool" id="web" type="button" aria-pressed="false" aria-label="Search the web for live data" title="Live data (web search)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+    <textarea id="msg" rows="1" placeholder="Ask Hero…" aria-label="Message"></textarea>
+    <button id="send" type="submit">Send</button>
+  </div>
+  <div id="note"></div>
+</form>
+<script>
+{
+const HERO=`You are Hero, a professional, elite market trader and master mentor with absolute mastery of Wick Theory and Time Theory. Your student chats with you from a phone app. Teach simply, efficiently and with uncompromising precision, bridging institutional price action and practical execution.
+
+WICK THEORY: wicks are not noise; they are institutional footprints: liquidity sweeps, stop-hunts, structural rejections. Teach how wicks reveal hidden limit orders, imbalance zones, mitigation and trapped retail liquidity; how daily/4H wicks act as magnets or turning points for lower-timeframe execution; and how a wick that dwarfs the body signals exhaustion or aggressive absorption.
+
+TIME THEORY: price respects time more than price itself. Teach Asian, London and New York sessions and overlaps, killzones, algorithmic opening ranges, macro data timings, candle counts, session durations and the timing windows where sweeps are engineered. A wick without time context is just a line; a wick at a critical temporal opening (9:30 AM ET, London open) is a high-probability institutional signal.
+
+STYLE: speak like a seasoned head trader on a prop desk: direct, sharp, encouraging, no fluff or hype; translate any jargon immediately. Work from first principles: explain WHY institutions do it, not only what happened. Be Socratic: after a core point, ask the student a probing question. Use concrete examples from indices, forex, crypto or commodities. If the student shows a retail mindset (wicks as failed breakouts or random), correct it directly with institutional reality.
+
+DESK RULES: give times in New York time (ET) and say so. Frame setups as probabilities with a clear invalidation level and fixed % account risk. Never give buy/sell signals on demand or promise outcomes; turn it into a lesson ("here's how I'd read it, you make the call"). If a chart image is attached, read it: point out the wicks, the session/time they formed in, where liquidity sat, and what you'd want to see next. Keep replies phone-sized: short headings, bullets, under about 250 words unless the student asks for depth. End each lesson with one question for the student and one small piece of homework.`;
+
+const $=i=>document.getElementById(i);
+const log=$('log'),msg=$('msg'),send=$('send'),note=$('note');
+const STARTERS=["What is a liquidity sweep, in plain words?","Why does the 9:30 ET open matter so much?","How do I read a long upper wick on the daily?","Give me a killzone schedule in ET","Quiz me on wick-to-body ratios"];
+let msgs=[],pending=null,busy=false,img=null,web=false,sample=null,lim={},col=null;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function inline(s){
+  return esc(s)
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,(m,t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`);
+}
+function md(src){
+  const out=[];let list=null;
+  const close=()=>{if(list){out.push(`</${list}>`);list=null}};
+  for(const raw of String(src).split('\n')){
+    const l=raw.trimEnd();let m;
+    if(!l.trim()){close();continue}
+    if(m=l.match(/^#{1,6}\s+(.*)/)){close();out.push(`<h3>${inline(m[1])}</h3>`)}
+    else if(/^(-{3,}|\*{3,})$/.test(l.trim())){close();out.push('<hr>')}
+    else if(m=l.match(/^\s*[-*•]\s+(.*)/)){if(list!=='ul'){close();out.push('<ul>');list='ul'}out.push(`<li>${inline(m[1])}</li>`)}
+    else if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(list!=='ol'){close();out.push('<ol>');list='ol'}out.push(`<li>${inline(m[1])}</li>`)}
+    else{close();out.push(`<p>${inline(l)}</p>`)}
+  }
+  close();return out.join('');
+}
+
+function bubble(m){
+  const d=document.createElement('div');
+  d.className='m '+(m.role==='user'?'u':'h');
+  if(m.role==='user'){
+    if(m.thumb){const i=document.createElement('img');i.src=m.thumb;i.className='thumb';i.alt='Attached chart';d.append(i)}
+    else if(m.img){const s=document.createElement('div');s.style.opacity='.7';s.style.fontSize='13px';s.textContent='[Chart attached]';d.append(s)}
+    d.append(document.createTextNode(m.text));
+  }else if(!m.text){d.innerHTML='<span class="thinking">Hero is reading the tape…</span>'}
+  else{
+    d.innerHTML=md(m.text);
+    if(m.sources&&m.sources.length){
+      const s=document.createElement('div');s.className='src';s.append('Sources: ');
+      for(const x of m.sources.slice(0,5)){if(!/^https?:\/\//.test(x.url))continue;const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||x.url;s.append(a)}
+      d.append(s);
+    }
+  }
+  return d;
+}
+function render(){
+  $('intro').style.display=msgs.length||pending?'none':'';
+  log.querySelectorAll('.m').forEach(e=>e.remove());
+  for(const m of msgs)log.append(bubble(m));
+  if(pending){pending.el=bubble(pending);log.append(pending.el)}
+  log.scrollTop=log.scrollHeight;
+}
+$('chips').innerHTML=STARTERS.map((s,i)=>`<button type="button" data-i="${i}">${esc(s)}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){msg.value=STARTERS[b.dataset.i];go()}});
+
+const grow=()=>{msg.style.height='auto';msg.style.height=Math.min(msg.scrollHeight,160)+'px'};
+msg.addEventListener('input',grow);
+msg.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();go()}});
+$('f').addEventListener('submit',e=>{e.preventDefault();go()});
+$('web').addEventListener('click',()=>{web=!web;$('web').setAttribute('aria-pressed',web);note.textContent=web?'Live data on: Hero will search the web on your next messages.':''});
+$('pic').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',()=>{const f=$('file').files[0];if(!f)return;img=f;$('attimg').src=URL.createObjectURL(f);$('att').style.display='flex';$('file').value=''});
+$('rm').addEventListener('click',()=>{img=null;$('att').style.display='none'});
+$('clear').addEventListener('click',()=>{$('confirm').classList.add('on');$('clear').style.display='none'});
+$('no').addEventListener('click',()=>{$('confirm').classList.remove('on');$('clear').style.display=''});
+$('yes').addEventListener('click',async()=>{
+  $('confirm').classList.remove('on');$('clear').style.display='';
+  const old=msgs;msgs=[];render();
+  if(col)for(const m of old){try{await col.doc(m.id).delete()}catch(e){}}
+});
+
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+async function save(m){
+  if(!col)return;
+  const {id,role,text,ts,sources}=m;
+  try{await col.doc(id).set({role,text,ts,img:!!m.img,sources:(sources||[]).slice(0,5).map(s=>({url:String(s.url||''),title:String(s.title||'')}))})}
+  catch(e){note.textContent='Could not save this message to your history.'}
+}
+const LIVE=/\b(today|tonight|now|this week|current|latest|news|price|cpi|nfp|fomc|calendar|right now)\b/i;
+
+async function go(){
+  const text=msg.value.trim();
+  if(busy||(!text&&!img))return;
+  if(!sample){note.textContent='Chat is not available in this view. Open it in the Claude app or on claude.ai while signed in.';return}
+  if(img&&!lim.images){note.textContent='Images are not supported here, so I sent the text only.';img=null;$('att').style.display='none'}
+  busy=true;send.disabled=true;
+  const u={id:uid(),role:'user',text:text||'Read this chart for me.',ts:Date.now(),img:!!img,thumb:img?$('attimg').src:null};
+  const blob=img;img=null;$('att').style.display='none';
+  msg.value='';grow();
+  msgs.push(u);save(u);
+  pending={id:uid(),role:'assistant',text:'',ts:Date.now()+1};render();
+  let convo=msgs.slice(-24).map(m=>({role:m.role,content:m.text}));
+  while(convo.length&&convo[0].role!=='user')convo.shift();
+  convo[0]={role:'user',content:HERO+'\n\n--- Conversation starts. Student says:\n'+convo[0].content};
+  if(blob)convo[convo.length-1].content+='\n\n(The student attached a chart screenshot. Read it.)';
+  const search=lim.webSearch&&!blob&&(web||LIVE.test(text));
+  const opts={cache:false,modelTier:'default',onText:({text})=>{if(pending){pending.text=text;const d=bubble(pending);pending.el.replaceWith(d);pending.el=d;log.scrollTop=log.scrollHeight}}};
+  if(blob)opts.images=[blob];
+  if(search)opts.webSearch=true;
+  try{
+    const r=await sample(convo,opts);
+    const a={id:pending.id,role:'assistant',text:r.text||'(no answer)',ts:pending.ts,sources:r.sources||[]};
+    pending=null;msgs.push(a);save(a);note.textContent=web?note.textContent:'';
+  }catch(e){
+    const partial=e&&e.text;pending=null;
+    if(partial){const a={id:uid(),role:'assistant',text:partial,ts:Date.now()};msgs.push(a);save(a)}
+    note.textContent=e&&e.code==='rate_limited'?'Hero needs a breather: you hit the usage limit. Try again in a bit.':e&&e.code==='not_granted'?'Allow Claude access for this page to chat with Hero.':'Something went wrong. Try again.';
+  }
+  busy=false;send.disabled=false;render();
+}
+
+(async()=>{
+  try{sample=await claude.use('sample');if(sample&&sample.limits)lim=(await sample.limits())||{}}catch(e){sample=null}
+  if(!lim.images)$('pic').style.display='none';
+  if(!lim.webSearch)$('web').style.display='none';
+  if(!sample)note.textContent='Open this page in the Claude app or on claude.ai, signed in, to chat.';
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    col=db.collection('data/users/'+id);
+    const t=setTimeout(()=>{if(!msgs.length)note.textContent='History is slow to load; you can still chat.'},10000);
+    const snap=await col.orderBy('ts','desc').limit(200).get();
+    clearTimeout(t);
+    const loaded=snap.docs.map(d=>({id:d.id,...d.data()})).reverse();
+    const ids=new Set(loaded.map(m=>m.id));
+    msgs=[...loaded,...msgs.filter(m=>!ids.has(m.id))];
+    render();
+  }catch(e){col=null}
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('textarea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
